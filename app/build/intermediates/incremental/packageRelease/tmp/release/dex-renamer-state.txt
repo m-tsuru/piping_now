@@ -1,0 +1,4 @@
+#Tue Aug 05 01:51:11 JST 2025
+base.0=/Volumes/dev/Pro3_j20125_pipingnow/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
+path.0=classes.dex
+renamed.0=classes.dex

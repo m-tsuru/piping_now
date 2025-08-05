@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.11.1" type="conditional_incidents">
+
+    <incident
+        id="MissingPermission"
+        severity="error"
+        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`">
+        <fix-data missing="android.permission.BLUETOOTH_CONNECT" requirement="android.permission.BLUETOOTH_CONNECT"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/sasakulab/pro3_j20125_pipingnow/MainActivity.java"
+            line="376"
+            column="13"
+            startOffset="14357"
+            endLine="376"
+            endColumn="31"
+            endOffset="14375"/>
+    </incident>
+
+    <incident
+        id="InlinedApi"
+        severity="warning"
+        message="">
+        <fix-data minSdk="21-∞" requiresApi="31-∞"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/sasakulab/pro3_j20125_pipingnow/MainActivity.java"
+            line="130"
+            column="17"
+            startOffset="4762"
+            endLine="130"
+            endColumn="56"
+            endOffset="4801"/>
+        <map>
+            <entry
+                name="message"
+                string="Field requires API level 31 (current min is %1$s): `android.Manifest.permission#BLUETOOTH_ADVERTISE`"/>
+            <api-levels id="minSdk"
+                value="21-∞"/>
+            <entry
+                name="name"
+                string="BLUETOOTH_ADVERTISE"/>
+            <entry
+                name="owner"
+                string="android.Manifest.permission"/>
+            <api-levels id="requiresApi"
+                value="31-∞"/>
+        </map>
+    </incident>
+
+    <incident
+        id="InlinedApi"
+        severity="warning"
+        message="">
+        <fix-data minSdk="21-∞" requiresApi="31-∞"/>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/sasakulab/pro3_j20125_pipingnow/MainActivity.java"
+            line="131"
+            column="17"
+            startOffset="4819"
+            endLine="131"
+            endColumn="54"
+            endOffset="4856"/>
+        <map>
+            <entry
+                name="message"
+                string="Field requires API level 31 (current min is %1$s): `android.Manifest.permission#BLUETOOTH_CONNECT`"/>
+            <api-levels id="minSdk"
+                value="21-∞"/>
+            <entry
+                name="name"
+                string="BLUETOOTH_CONNECT"/>
+            <entry
+                name="owner"
+                string="android.Manifest.permission"/>
+            <api-levels id="requiresApi"
+                value="31-∞"/>
+        </map>
+    </incident>
+
+</incidents>
