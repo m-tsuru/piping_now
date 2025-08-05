@@ -96,9 +96,9 @@ import okhttp3.Response;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final UUID SERVICE_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef1");
-    private static final UUID URL_CHAR_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef0");
-    private static final UUID MIME_CHAR_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef2");
+    private static final UUID SERVICE_UUID = UUID.fromString("0ffe3b09-5c3c-4afc-9832-8971e275d55e");
+    private static final UUID URL_CHAR_UUID = UUID.fromString("a1b3981f-4057-436d-a68a-c9f8bd83158f");
+    private static final UUID MIME_CHAR_UUID = UUID.fromString("fd8508fa-61a2-482b-aa30-c328b9411371");
 
     private static final String PIPING_SERVER_BASE = "https://p.sasakulab.com/";
     private static final int PERMISSION_REQUEST_CODE = 1;
@@ -241,7 +241,7 @@ public class MainActivity extends AppCompatActivity {
         // デフォルト値を設定
         pipingServerBase = preferences.getString("hostname", PIPING_SERVER_BASE);
         connectionTimeout = preferences.getInt("timeout", 30000);
-        bluetoothDeviceName = preferences.getString("device_name", "PipingSender");
+        bluetoothDeviceName = preferences.getString("device_name", getDeviceName());
 
         // HTTPクライアントをタイムアウト設定で初期化
         httpClient = new OkHttpClient.Builder()
@@ -780,5 +780,43 @@ public class MainActivity extends AppCompatActivity {
             gattServer.close();
         }
         executor.shutdown();
+    }
+
+    private String getDeviceName() {
+        // 端末名を取得（複数の方法を試す）
+        String deviceName = null;
+
+        // 1. Bluetooth設定の端末名を取得を試す
+        try {
+            deviceName = android.provider.Settings.Global.getString(getContentResolver(), "device_name");
+        } catch (Exception e) {
+            // 権限がない場合など
+        }
+
+        // 2. システムプロパティの端末名を試す
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            try {
+                deviceName = android.provider.Settings.Secure.getString(getContentResolver(), "bluetooth_name");
+            } catch (Exception e) {
+                // 権限がない場合など
+            }
+        }
+
+        // 3. デバイスモデル名を使用
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            deviceName = android.os.Build.MODEL;
+        }
+
+        // 4. 最終的にはデフォルト名
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            deviceName = "PipingSender";
+        }
+
+        // Bluetooth名として適切な文字数に制限
+        if (deviceName.length() > 20) {
+            deviceName = deviceName.substring(0, 20);
+        }
+
+        return deviceName;
     }
 }

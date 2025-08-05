@@ -1,7 +1,9 @@
 package com.sasakulab.pro3_j20125_pipingnow;
 
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -44,7 +46,7 @@ public class SettingsActivity extends AppCompatActivity {
         // デフォルト値を設定
         String defaultHostname = "https://p.sasakulab.com/";
         int defaultTimeout = 30000; // 30秒
-        String defaultDeviceName = "PipingSender";
+        String defaultDeviceName = getDeviceName(); // 端末名を取得
 
         // 保存された設定を読み込み
         String hostname = preferences.getString("hostname", defaultHostname);
@@ -55,6 +57,44 @@ public class SettingsActivity extends AppCompatActivity {
         editTextHostname.setText(hostname);
         editTextTimeout.setText(String.valueOf(timeout / 1000)); // 秒単位で表示
         editTextDeviceName.setText(deviceName);
+    }
+
+    private String getDeviceName() {
+        // 端末名を取得（複数の方法を試す）
+        String deviceName = null;
+
+        // 1. Bluetooth設定の端末名を取得を試す
+        try {
+            deviceName = Settings.Global.getString(getContentResolver(), "device_name");
+        } catch (Exception e) {
+            // 権限がない場合など
+        }
+
+        // 2. システムプロパティの端末名を試す
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            try {
+                deviceName = Settings.Secure.getString(getContentResolver(), "bluetooth_name");
+            } catch (Exception e) {
+                // 権限がない場合など
+            }
+        }
+
+        // 3. デバイスモデル名を使用
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            deviceName = Build.MODEL;
+        }
+
+        // 4. 最終的にはデフォルト名
+        if (deviceName == null || deviceName.trim().isEmpty()) {
+            deviceName = "PipingSender";
+        }
+
+        // Bluetooth名として適切な文字数に制限
+        if (deviceName.length() > 20) {
+            deviceName = deviceName.substring(0, 20);
+        }
+
+        return deviceName;
     }
 
     private void saveSettings() {

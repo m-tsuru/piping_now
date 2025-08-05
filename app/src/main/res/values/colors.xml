@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material Design 3 Light Theme Colors -->
+    <!-- Primary Color Palette (Blue) -->
+    <color name="md_theme_light_primary">#1976D2</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#D3E3FD</color>
+    <color name="md_theme_light_onPrimaryContainer">#001C38</color>
+
+    <!-- Secondary Color Palette (Teal) -->
+    <color name="md_theme_light_secondary">#00796B</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#B2DFDB</color>
+    <color name="md_theme_light_onSecondaryContainer">#004D40</color>
+
+    <!-- Tertiary Color Palette (Purple) -->
+    <color name="md_theme_light_tertiary">#7B1FA2</color>
+    <color name="md_theme_light_onTertiary">#FFFFFF</color>
+    <color name="md_theme_light_tertiaryContainer">#E1BEE7</color>
+    <color name="md_theme_light_onTertiaryContainer">#4A148C</color>
+
+    <!-- Error Colors -->
+    <color name="md_theme_light_error">#BA1A1A</color>
+    <color name="md_theme_light_onError">#FFFFFF</color>
+    <color name="md_theme_light_errorContainer">#FFDAD6</color>
+    <color name="md_theme_light_onErrorContainer">#410002</color>
+
+    <!-- Surface Colors -->
+    <color name="md_theme_light_surface">#FEFBFF</color>
+    <color name="md_theme_light_onSurface">#1C1B1F</color>
+    <color name="md_theme_light_surfaceVariant">#E7E0EC</color>
+    <color name="md_theme_light_onSurfaceVariant">#49454F</color>
+    <color name="md_theme_light_inverseSurface">#313033</color>
+    <color name="md_theme_light_inverseOnSurface">#F4EFF4</color>
+
+    <!-- Background Colors -->
+    <color name="md_theme_light_background">#FEFBFF</color>
+    <color name="md_theme_light_onBackground">#1C1B1F</color>
+
+    <!-- Outline Colors -->
+    <color name="md_theme_light_outline">#79747E</color>
+    <color name="md_theme_light_outlineVariant">#CAC4D0</color>
+
+    <!-- Material Design 3 Dark Theme Colors -->
+    <!-- Primary Color Palette (Blue) -->
+    <color name="md_theme_dark_primary">#A6C8FF</color>
+    <color name="md_theme_dark_onPrimary">#003258</color>
+    <color name="md_theme_dark_primaryContainer">#00497D</color>
+    <color name="md_theme_dark_onPrimaryContainer">#D3E3FD</color>
+
+    <!-- Secondary Color Palette (Teal) -->
+    <color name="md_theme_dark_secondary">#80CBC4</color>
+    <color name="md_theme_dark_onSecondary">#00352F</color>
+    <color name="md_theme_dark_secondaryContainer">#004D40</color>
+    <color name="md_theme_dark_onSecondaryContainer">#B2DFDB</color>
+
+    <!-- Tertiary Color Palette (Purple) -->
+    <color name="md_theme_dark_tertiary">#CE93D8</color>
+    <color name="md_theme_dark_onTertiary">#6A1B9A</color>
+    <color name="md_theme_dark_tertiaryContainer">#8E24AA</color>
+    <color name="md_theme_dark_onTertiaryContainer">#E1BEE7</color>
+
+    <!-- Error Colors -->
+    <color name="md_theme_dark_error">#FFB4AB</color>
+    <color name="md_theme_dark_onError">#690005</color>
+    <color name="md_theme_dark_errorContainer">#93000A</color>
+    <color name="md_theme_dark_onErrorContainer">#FFDAD6</color>
+
+    <!-- Surface Colors -->
+    <color name="md_theme_dark_surface">#121212</color>
+    <color name="md_theme_dark_onSurface">#E6E1E5</color>
+    <color name="md_theme_dark_surfaceVariant">#49454F</color>
+    <color name="md_theme_dark_onSurfaceVariant">#CAC4D0</color>
+    <color name="md_theme_dark_inverseSurface">#E6E1E5</color>
+    <color name="md_theme_dark_inverseOnSurface">#313033</color>
+
+    <!-- Background Colors -->
+    <color name="md_theme_dark_background">#0D0E11</color>
+    <color name="md_theme_dark_onBackground">#E6E1E5</color>
+
+    <!-- Outline Colors -->
+    <color name="md_theme_dark_outline">#938F99</color>
+    <color name="md_theme_dark_outlineVariant">#49454F</color>
+</resources>

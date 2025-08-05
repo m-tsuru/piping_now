@@ -19,7 +19,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/AppTheme">
+        android:theme="@style/Theme.PipingNow">
 
         <activity
             android:name="com.sasakulab.pro3_j20125_pipingnow.MainActivity"
