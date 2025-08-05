@@ -8,11 +8,11 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Piping-BLE Sender"
-        android:textSize="24sp"
-        android:textStyle="bold"
+        android:layout_marginBottom="32dp"
         android:gravity="center"
-        android:layout_marginBottom="32dp" />
+        android:text="piping-now"
+        android:textSize="24sp"
+        android:textStyle="bold" />
 
     <!-- テキスト送信セクション -->
     <TextView
@@ -35,8 +35,8 @@
         android:id="@+id/buttonSendText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Send Text via BLE"
-        android:layout_marginBottom="32dp" />
+        android:layout_marginBottom="32dp"
+        android:text="Send Text" />
 
     <!-- ファイル送信セクション -->
     <TextView
@@ -64,9 +64,34 @@
         android:id="@+id/buttonSendFile"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Send File via BLE"
+        android:layout_marginBottom="16dp"
         android:enabled="false"
-        android:layout_marginBottom="32dp" />
+        android:text="Send File" />
+
+    <!-- 設定ボタン -->
+    <Button
+        android:id="@+id/buttonSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="Settings" />
+
+    <!-- 共有データ表示セクション -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="Shared Intent"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/textSharedData"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="32dp"
+        android:background="#e8f4f8"
+        android:padding="8dp"
+        android:text="No Data" />
 
     <!-- ステータス表示 -->
     <TextView

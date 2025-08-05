@@ -5,6 +5,56 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattServer;
+import android.bluetooth.BluetoothGattServerCallback;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.AdvertiseCallback;
+import android.bluetooth.le.AdvertiseData;
+import android.bluetooth.le.AdvertiseSettings;
+import android.bluetooth.le.BluetoothLeAdvertiser;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ParcelUuid;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.BluetoothGattServer;
 import android.bluetooth.BluetoothGattServerCallback;
 import android.bluetooth.BluetoothGattService;
@@ -14,6 +64,7 @@ import android.bluetooth.le.AdvertiseData;
 import android.bluetooth.le.AdvertiseSettings;
 import android.bluetooth.le.BluetoothLeAdvertiser;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -45,7 +96,6 @@ import okhttp3.Response;
 
 public class MainActivity extends AppCompatActivity {
 
-    // UUID定義（Go側と同じ）
     private static final UUID SERVICE_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef1");
     private static final UUID URL_CHAR_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef0");
     private static final UUID MIME_CHAR_UUID = UUID.fromString("12345678-1234-5678-1234-56789abcdef2");
@@ -57,9 +107,11 @@ public class MainActivity extends AppCompatActivity {
     private EditText editTextMessage;
     private TextView textSelectedFile;
     private TextView textStatus;
+    private TextView textSharedData;
     private Button buttonSendText;
     private Button buttonSelectFile;
     private Button buttonSendFile;
+    private Button buttonSettings;
 
     // Bluetooth関連
     private BluetoothAdapter bluetoothAdapter;
@@ -71,8 +123,14 @@ public class MainActivity extends AppCompatActivity {
     private String currentUrl;
     private String currentMimeType;
 
+    // 設定関連
+    private SharedPreferences preferences;
+    private String pipingServerBase;
+    private int connectionTimeout;
+    private String bluetoothDeviceName;
+
     // HTTP Client
-    private OkHttpClient httpClient = new OkHttpClient();
+    private OkHttpClient httpClient;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
 
     // ファイル選択用ランチャー
@@ -94,22 +152,134 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        initSettings();
         initUI();
         initBluetooth();
         requestPermissions();
+
+        // 共有データをチェック
+        handleSharedData(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleSharedData(intent);
+    }
+
+    private void handleSharedData(Intent intent) {
+        String action = intent.getAction();
+        String type = intent.getType();
+
+        if (Intent.ACTION_SEND.equals(action) && type != null) {
+            updateStatus("📤 Receive from Shared API");
+            updateStatus("MIME Type: " + type);
+
+            if (type.startsWith("text/")) {
+                // テキストデータの処理
+                String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
+                if (sharedText != null) {
+                    updateStatus("Shared: " + sharedText);
+                    editTextMessage.setText(sharedText);
+                    textSharedData.setText("Shared: " + (sharedText.length() > 50 ? sharedText.substring(0, 50) + "..." : sharedText));
+                    updateStatus("✅ Set Shared Text Data");
+
+                    // 自動送信するかユーザーに確認
+                    showAutoSendDialog(sharedText.getBytes(), type);
+                }
+            } else {
+                // ファイルデータの処理
+                Uri sharedUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (sharedUri != null) {
+                    selectedFileUri = sharedUri;
+                    String fileName = getFileName(sharedUri);
+                    textSelectedFile.setText("Shared: " + fileName);
+                    buttonSendFile.setEnabled(true);
+                    updateStatus("Shared: " + fileName);
+                    updateStatus("✅ Set Shared File Data");
+
+                    // ファイルデータを読み取って自動送信の確認
+                    executor.execute(() -> {
+                        try {
+                            InputStream inputStream = getContentResolver().openInputStream(sharedUri);
+                            if (inputStream != null) {
+                                final byte[] fileData = readInputStream(inputStream);
+                                final String mimeType = getContentResolver().getType(sharedUri) != null
+                                    ? getContentResolver().getType(sharedUri)
+                                    : type;
+
+                                runOnUiThread(() -> showAutoSendDialog(fileData, mimeType));
+                                inputStream.close();
+                            }
+                        } catch (IOException e) {
+                            runOnUiThread(() -> updateStatus("共有ファイル読み取りエラー: " + e.getMessage()));
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    private void showAutoSendDialog(byte[] data, String mimeType) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Send Shared Data")
+                .setMessage("Do you want to send the shared data now?")
+                .setPositiveButton("Send", (dialog, which) -> {
+                    updateStatus("🚀 Sending Shared Data...");
+                    sendDataToPipingServer(data, mimeType);
+                })
+                .setNegativeButton("Later", (dialog, which) -> {
+                    updateStatus("📝 Shared data is ready. Please send it manually.");
+                })
+                .show();
+    }
+
+    private void initSettings() {
+        preferences = getSharedPreferences("PipingNowSettings", MODE_PRIVATE);
+
+        // デフォルト値を設定
+        pipingServerBase = preferences.getString("hostname", PIPING_SERVER_BASE);
+        connectionTimeout = preferences.getInt("timeout", 30000);
+        bluetoothDeviceName = preferences.getString("device_name", "PipingSender");
+
+        // HTTPクライアントをタイムアウト設定で初期化
+        httpClient = new OkHttpClient.Builder()
+                .connectTimeout(connectionTimeout, java.util.concurrent.TimeUnit.MILLISECONDS)
+                .writeTimeout(connectionTimeout, java.util.concurrent.TimeUnit.MILLISECONDS)
+                .readTimeout(connectionTimeout, java.util.concurrent.TimeUnit.MILLISECONDS)
+                .build();
     }
 
     private void initUI() {
         editTextMessage = findViewById(R.id.editTextMessage);
         textSelectedFile = findViewById(R.id.textSelectedFile);
         textStatus = findViewById(R.id.textStatus);
+        textSharedData = findViewById(R.id.textSharedData);
         buttonSendText = findViewById(R.id.buttonSendText);
         buttonSelectFile = findViewById(R.id.buttonSelectFile);
         buttonSendFile = findViewById(R.id.buttonSendFile);
+        buttonSettings = findViewById(R.id.buttonSettings);
 
         buttonSendText.setOnClickListener(v -> sendText());
         buttonSelectFile.setOnClickListener(v -> selectFile());
         buttonSendFile.setOnClickListener(v -> sendFile());
+        buttonSettings.setOnClickListener(v -> openSettings());
+    }
+
+    private void openSettings() {
+        Intent intent = new Intent(this, SettingsActivity.class);
+        startActivityForResult(intent, 1001);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 1001) {
+            // 設定画面から戻ってきた時に設定を再読み込み
+            initSettings();
+            updateStatus("Settings have been updated");
+        }
     }
 
     private void initBluetooth() {
@@ -215,7 +385,7 @@ public class MainActivity extends AppCompatActivity {
     private void sendDataToPipingServer(byte[] data, String mimeType) {
         // ランダムパス生成
         String path = generateRandomPath(12);
-        String url = PIPING_SERVER_BASE + path;
+        String url = pipingServerBase + path;
 
         currentUrl = url;
         currentMimeType = mimeType;
@@ -242,30 +412,52 @@ public class MainActivity extends AppCompatActivity {
         updateStatus("Starting BLE advertising as 'PipingSender'...");
         startAdvertising();
 
-        // その後、Piping Serverにデータをアップロード
-        updateStatus("Uploading to Piping Server: " + url);
-        RequestBody requestBody = RequestBody.create(data, MediaType.parse(mimeType));
-        Request request = new Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .build();
-
-        httpClient.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(Call call, IOException e) {
-                runOnUiThread(() -> updateStatus("Upload failed: " + e.getMessage()));
-            }
-
-            @Override
-            public void onResponse(Call call, Response response) throws IOException {
+        // GATT で URL 情報を転送した後に 1000ms 待機してから Piping Server にアップロード
+        updateStatus("Waiting 1000ms for GATT URL transfer to complete...");
+        executor.execute(() -> {
+            try {
+                Thread.sleep(1000); // 1000ms待機
                 runOnUiThread(() -> {
-                    if (response.isSuccessful()) {
-                        updateStatus("Upload successful! BLE advertising is active.");
-                    } else {
-                        updateStatus("Upload failed: " + response.code());
-                    }
+                    updateStatus("Wait complete. Now uploading to Piping Server: " + url);
+
+                    RequestBody requestBody = RequestBody.create(data, MediaType.parse(mimeType));
+                    Request request = new Request.Builder()
+                            .url(url)
+                            .post(requestBody)
+                            .build();
+
+                    httpClient.newCall(request).enqueue(new Callback() {
+                        @Override
+                        public void onFailure(Call call, IOException e) {
+                            runOnUiThread(() -> {
+                                updateStatus("Upload failed: " + e.getMessage());
+                                updateStatus("Stopping BLE advertising due to upload failure...");
+                                stopAdvertising();
+                                updateStatus("❌ BLE advertising stopped.");
+                            });
+                        }
+
+                        @Override
+                        public void onResponse(Call call, Response response) throws IOException {
+                            runOnUiThread(() -> {
+                                if (response.isSuccessful()) {
+                                    updateStatus("Upload successful! Stopping BLE advertising...");
+                                    stopAdvertising();
+                                    updateStatus("✅ BLE advertising stopped. Transfer complete.");
+                                } else {
+                                    updateStatus("Upload failed: " + response.code());
+                                    updateStatus("Stopping BLE advertising due to upload failure...");
+                                    stopAdvertising();
+                                    updateStatus("❌ BLE advertising stopped.");
+                                }
+                            });
+                            response.close();
+                        }
+                    });
                 });
-                response.close();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                runOnUiThread(() -> updateStatus("Wait interrupted: " + e.getMessage()));
             }
         });
     }
@@ -377,14 +569,14 @@ public class MainActivity extends AppCompatActivity {
 
         updateStatus("Starting minimal BLE advertising");
         updateStatus("Service UUID in scan response: " + SERVICE_UUID);
-        updateStatus("Device name set to: PipingSender");
+        updateStatus("Device name set to: " + bluetoothDeviceName);
 
         // 最小限の広告データ + スキャンレスポンスで開始
         updateStatus("🚀 Calling startAdvertising...");
         updateStatus("   Settings: Mode=" + settings.getMode() + ", TxPower=" + settings.getTxPowerLevel() +
                     ", Connectable=" + settings.isConnectable() + ", Timeout=" + settings.getTimeout());
         updateStatus("   Service UUID: " + SERVICE_UUID);
-        updateStatus("   Device Name: PipingSender");
+        updateStatus("   Device Name: " + bluetoothDeviceName);
 
         advertiser.startAdvertising(settings, data, scanResponse, advertiseCallback);
     }
@@ -583,7 +775,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         stopAdvertising();
-        if (gattServer != null) {
+        if (gattServer != null && ActivityCompat.checkSelfPermission(this,
+            Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
             gattServer.close();
         }
         executor.shutdown();
